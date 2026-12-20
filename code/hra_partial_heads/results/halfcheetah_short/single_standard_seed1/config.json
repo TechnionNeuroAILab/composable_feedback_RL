@@ -1,0 +1,51 @@
+{
+ "arm": "single_standard",
+ "measure": false,
+ "seed": 1,
+ "out": "results/halfcheetah_short",
+ "total_steps": 300000,
+ "hidden": [
+  120,
+  84
+ ],
+ "gamma": 0.99,
+ "lr": 0.00025,
+ "buffer_size": 10000,
+ "batch_size": 128,
+ "learning_starts": 10000,
+ "train_frequency": 10,
+ "target_frequency": 500,
+ "start_e": 1.0,
+ "end_e": 0.05,
+ "exploration_fraction": 0.5,
+ "eval_every": 25000,
+ "eval_episodes": 3,
+ "eval_seed0": 5000,
+ "heads": [
+  "all"
+ ],
+ "inputs": [
+  [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
+  ]
+ ],
+ "sigma_fwd": 0.78,
+ "sigma_cost": 0.047,
+ "used_parameters": 13854
+}

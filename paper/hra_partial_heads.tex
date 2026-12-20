@@ -1,0 +1,292 @@
+\documentclass[11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\geometry{margin=1in}
+\graphicspath{{figures/hra_partial_heads/}}
+\captionsetup{font=small}
+\setlist{itemsep=2pt, topsep=4pt}
+
+\title{%
+  \textbf{Partial-Observation Heads with a Weight Function}\\[4pt]
+  \large HRA, HRA+1 and two ways to weight the heads, on the fruit-collection task}
+\author{Technion NeuroAI Lab}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+% ============================================================
+\section{In short}
+% ============================================================
+\begin{itemize}
+  \item The agent is built from 10 small heads. Each head cares about one possible fruit location and gives its
+        own opinion about the four actions. There is never one single Q-value inside the network.
+  \item In HRA every head sees the whole state. In HRA+1 every head sees only a part of it: where the agent is,
+        and whether \emph{its own} fruit is there.
+  \item We add one number per head, a \emph{weight} between 0 and 1, that says how much that head counts when the
+        action is chosen. Weight~A is computed from the head's own opinion. Weight~B is learned.
+  \item Result: DQN needs 125 steps to collect the fruits, HRA+1 needs 66, and HRA+1 with a weight needs 50 to 54.
+        The weights help in every one of the five seeds.
+\end{itemize}
+
+% ============================================================
+\section{The task}
+% ============================================================
+A $10\times10$ grid has 10 fixed places where a fruit can appear. In every episode 5 of these places get a fruit,
+chosen at random, and the agent starts at a random cell. It can move up, down, left or right and receives a reward
+of $+1$ for each fruit it eats. The episode ends when all 5 fruits are eaten, or after 300 steps.
+We report the \textbf{number of steps needed to eat all 5 fruits}. Fewer is better, and 300 means the agent did
+not finish. The task and the HRA agents are from van Seijen et al.~\cite{hra}.
+
+% ============================================================
+\section{The four agents}
+% ============================================================
+All four share the same building block, a \emph{head}: a small network with 25 hidden units that outputs four
+numbers, one value per action. Head $k$ is trained only on its own reward, $r_k = 1$ when the fruit at place $k$ is
+eaten. Figure~\ref{fig:legend} explains the symbols used in the drawings.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{arch_legend.pdf}
+\caption{Symbols of the architecture drawings. Each drawing shows heads 1, 2 and 10 of the 10; three circles with
+dots stand for a larger layer, and its size is printed above it.}
+\label{fig:legend}
+\end{figure}
+
+% ------------------------------------------------------------
+\clearpage
+\subsection{HRA: split the reward, sum the opinions}
+% ------------------------------------------------------------
+\textbf{Idea.} One hard question, ``how do I collect all the fruits?'', is split into 10 easy ones,
+``how do I get to the fruit at place $k$?''. Each head answers one of them. To act, the agent adds the 10 answers
+and takes the action with the highest total.
+
+\begin{itemize}
+  \item \textbf{What a head sees:} everything. The agent's position (100 inputs) and all 10 fruit bits (110 in total).
+  \item \textbf{How the heads are combined:} a plain sum. Every head counts the same.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{arch_hra.pdf}
+\caption{HRA. Every head receives the position and all fruit bits (yellow lines go to every head).}
+\label{fig:arch-hra}
+\end{figure}
+
+% ------------------------------------------------------------
+\clearpage
+\subsection{HRA+1: each head sees only its own part}
+% ------------------------------------------------------------
+\textbf{Idea.} The head for place $k$ does not need to know about the other fruits. They are only noise for it.
+So each head is given a \emph{partial observation}: the agent's position and its own fruit bit.
+
+\begin{itemize}
+  \item \textbf{What a head sees:} the position (100 inputs) and one fruit bit, its own (101 in total).
+  \item \textbf{How the heads are combined:} a plain sum, as in HRA.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{arch_hra_plus1.pdf}
+\caption{HRA+1. Each fruit bit goes to one head only.}
+\label{fig:arch-hra1}
+\end{figure}
+
+% ------------------------------------------------------------
+\clearpage
+\subsection{Weight A: listen more to the heads that are sure}
+% ------------------------------------------------------------
+\textbf{Idea.} A head whose fruit is not on the board has nothing to say, but in practice it still outputs small
+random preferences, and the plain sum adds them in. Weight~A reduces this. It looks at how \emph{decided} each head
+is: a head that clearly prefers one action is decided, a head that rates all actions about the same is not.
+The most decided head gets weight 1, and the others get less.
+
+\begin{itemize}
+  \item \textbf{Heads:} exactly those of HRA+1.
+  \item \textbf{The weight:} the head's \emph{margin} is its best action value minus the average of its four
+        values. The weight is that margin divided by the largest margin among the 10 heads:
+        \[ m_k = \max_a Q_k(a) - \operatorname{mean}_a Q_k(a), \qquad w_k = \frac{m_k}{\max_j m_j}. \]
+  \item \textbf{Nothing is learned} for the weight. It is computed from the heads' outputs.
+  \item \textbf{Action:} the best action of the weighted sum, $\arg\max_a \sum_k w_k\, Q_k(a)$.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{arch_weight_a.pdf}
+\caption{Weight A. Each head's four outputs are multiplied by its weight $w_k$ before the sum. The dashed line
+shows that the weights are compared with each other (division by the largest margin).}
+\label{fig:arch-a}
+\end{figure}
+
+% ------------------------------------------------------------
+\clearpage
+\subsection{Weight B: learn when a head should count}
+% ------------------------------------------------------------
+\textbf{Idea.} Instead of a fixed rule, each head gets a small \emph{gate} that learns when the head is worth
+listening to. The gate looks at the same partial observation as its head, the position and the head's own fruit
+bit, and outputs a weight between 0 and 1.
+
+\begin{itemize}
+  \item \textbf{Heads:} exactly those of HRA+1.
+  \item \textbf{The weight:} one unit per head, $w_k = \operatorname{sigmoid}(u_k \cdot o_k + c_k)$, where $o_k$ is
+        the head's partial observation. This is 102 numbers per head. It starts almost open ($w_k = 0.98$).
+  \item \textbf{The sigmoid:} $\operatorname{sigmoid}(z) = 1/(1+e^{-z})$ squashes any number into the range 0 to 1:
+        $z=-4$ gives 0.02, $z=0$ gives 0.5 and $z=4$ gives 0.98. Here $z$ is the sum of three learned numbers: one
+        for the cell the agent is in, one that is added only while fruit $k$ is on the board, and a bias $c_k$.
+        The bias starts at 4 and the other numbers at 0, which gives the starting weight of 0.98. The output is
+        smooth, so it can be learned, and it stays between 0 and 1, like the fruit bit.
+  \item \textbf{How the gate learns:} from the \emph{total} reward. The weighted sum of the heads should predict
+        the total reward, and the gate is adjusted to make that prediction better. The heads are not changed by
+        this; they keep learning from their own rewards.
+  \item \textbf{Action:} the best action of the weighted sum, as for weight~A.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\textwidth]{arch_weight_b.pdf}
+\caption{Weight B. The violet unit under each head is its gate. It receives the same inputs as the head and sets
+the head's weight $w_k$.}
+\label{fig:arch-b}
+\end{figure}
+
+% ------------------------------------------------------------
+\clearpage
+\subsection{Side by side}
+% ------------------------------------------------------------
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Agent & A head sees & Heads are combined by & What is learned \\
+\midrule
+HRA      & position + all 10 fruit bits & plain sum                 & the heads \\
+HRA+1    & position + its own fruit bit & plain sum                 & the heads \\
+Weight A & position + its own fruit bit & sum weighted by confidence & the heads \\
+Weight B & position + its own fruit bit & sum weighted by a gate     & the heads and the gates \\
+\bottomrule
+\end{tabular}
+\caption{The four agents. DQN, used as the baseline in the results, has the same network as HRA but is trained
+with one error on the total reward instead of one error per head.}
+\label{tab:agents}
+\end{table}
+
+% ============================================================
+\section{Results}
+% ============================================================
+Setup: 5 seeds, 5000 training episodes, data collected by a uniformly random policy as in~\cite{hra}. After every
+10 training episodes the agent is tested on 100 episodes without random actions. Lines are the mean over seeds and
+bands show the lowest and highest seed.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\textwidth]{01_dqn_hra1_weights_a_b.png}
+\caption{DQN, HRA+1 and the two weight functions. The weighted agents learn as fast as HRA+1 and end lower.}
+\label{fig:main}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Agent & Steps to eat all 5 fruits \\
+\midrule
+DQN+1 (DQN with partial-observation heads) & 180 \\
+DQN                                        & 125 \\
+HRA                                        & 89 \\
+HRA+1                                      & 66 \\
+HRA+1 + weight A                           & 54 \\
+HRA+1 + fruit bit as weight (hand-coded)   & 52 \\
+HRA+1 + weight B                           & 50 \\
+\bottomrule
+\end{tabular}
+\caption{End of training: mean over the last 100 training episodes and over 5 seeds.}
+\label{tab:results}
+\end{table}
+
+\paragraph{What the numbers say.}
+\begin{itemize}
+  \item \textbf{Partial observation needs one error per head.} Giving the heads a partial observation makes HRA
+        better (89 to 66) and makes DQN worse (125 to 180). A head that cannot see the other fruits cannot explain
+        a reward that came from them.
+  \item \textbf{A weight per head helps.} Weights A and B take HRA+1 from 66 to 54 and 50. These agents use
+        exactly the same trained heads as HRA+1 and are tested on the same episodes, so only the way the heads
+        are combined differs. A saves 7 to 16 steps and B saves 12 to 25 steps, in each of the 5 seeds.
+  \item \textbf{Both reach the hand-coded solution.} If we simply use the fruit bit as the weight (1 when the
+        fruit is there, 0 when not), which requires knowing what each head is about, the result is 52. A and B get
+        there without being told (Figure~\ref{fig:action}).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\textwidth]{03_weights_in_action_choice.png}
+\caption{HRA+1 with a plain sum against the three weights. ``Hand-coded'' uses the fruit bit itself as the
+weight. The dotted line is the table-based HRA+2 agent of~\cite{hra}, which no network agent reaches.}
+\label{fig:action}
+\end{figure}
+
+\paragraph{What the weights look like.}
+Figure~\ref{fig:weights} shows the average weight of a head, separately for heads whose fruit is on the board and
+heads whose fruit is not. Weight~B learns the right answer almost exactly: 1.00 when the fruit is present and close
+to 0 when it is absent. Weight~A is softer, 0.65 against 0.14, and still works nearly as well.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{04_weight_a_present_absent.png}\hfill
+\includegraphics[width=0.49\textwidth]{05_weight_b_present_absent.png}
+\caption{Mean weight of a head when its fruit is present (solid) and absent (dashed). Left: weight A. Right:
+weight B.}
+\label{fig:weights}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{06_end_of_training.png}
+\caption{End of training for all agents. Bars are the mean over seeds, dots are single seeds.}
+\label{fig:bar}
+\end{figure}
+
+\paragraph{Where the curves come from.}
+DQN, DQN+1, HRA and HRA+1 were run with the code released by the authors of~\cite{hra}. Weights A and B are our
+own code, which also contains HRA+1 again. Figure~\ref{fig:port} shows that the two versions of HRA+1 agree
+(66 and 68 steps), so the old and new runs can be compared.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.66\textwidth]{02_existing_runs_and_port.png}
+\caption{The runs of the authors' code (solid) and HRA+1 in our code (dotted).}
+\label{fig:port}
+\end{figure}
+
+% ============================================================
+\section{Limits}
+% ============================================================
+\begin{itemize}
+  \item All network agents are still far from the table-based agents of~\cite{hra} (27 steps). The weights improve
+        how the heads are combined, not the heads themselves.
+  \item The gate of weight~B is not fully stable. Its weight for an absent fruit falls to 0.01 by episode 1000 and
+        rises again to about 0.10 by episode 5000. The number of steps is not affected so far.
+  \item The learning rate of the gate was chosen on a short run with seeds 1 to 3. Seeds 4 and 5 were not part of
+        that choice and show the same gains.
+  \item One task only. On this task the reward is given already split into one part per head.
+\end{itemize}
+
+\begin{thebibliography}{1}
+\bibitem{hra}
+H.~van Seijen, M.~Fatemi, J.~Romoff, R.~Laroche, T.~Barnes and J.~Tsang.
+\newblock Hybrid Reward Architecture for Reinforcement Learning.
+\newblock \emph{Advances in Neural Information Processing Systems 30 (NIPS)}, 2017.
+\end{thebibliography}
+
+\end{document}

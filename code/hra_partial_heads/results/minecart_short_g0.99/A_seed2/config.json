@@ -1,0 +1,62 @@
+{
+ "task": "minecart",
+ "arm": "A",
+ "seed": 2,
+ "out": "results/minecart_short_g0.99",
+ "total_steps": 300000,
+ "eval_every": 5000,
+ "eval_episodes": 10,
+ "hidden": [
+  32,
+  32
+ ],
+ "gamma": 0.99,
+ "lr": 0.0005,
+ "gate_lr": 0.01,
+ "gate_bias": 4.0,
+ "start_e": 1.0,
+ "end_e": 0.05,
+ "exploration_fraction": 0.5,
+ "optimizer": "adam",
+ "batch_size": 32,
+ "buffer_size": 10000,
+ "learning_starts": 1000,
+ "train_frequency": 4,
+ "target_frequency": 500,
+ "fuel_weight": 1.0,
+ "heads": [
+  "ore1",
+  "ore2",
+  "fuel"
+ ],
+ "inputs": [
+  [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  [
+   0,
+   1,
+   2,
+   3,
+   4,
+   6
+  ],
+  [
+   0,
+   1,
+   2,
+   3,
+   4
+  ]
+ ],
+ "hidden_used": [
+  32,
+  32
+ ],
+ "used_parameters": 4402
+}
