@@ -1,0 +1,21 @@
+{
+ "arm": "oracle",
+ "rule": "control",
+ "seed": 2,
+ "out": "results/fourroom_short_g0.95/control",
+ "total_steps": 300000,
+ "eval_every": 3000,
+ "gamma": 0.95,
+ "lr": 0.0005,
+ "gate_lr": 0.01,
+ "gate_bias": 4.0,
+ "hidden_per_head": 25,
+ "start_e": 1.0,
+ "end_e": 0.05,
+ "exploration_fraction": 0.5,
+ "minibatch": 32,
+ "replay_max": 10000,
+ "replay_min": 1000,
+ "learning_frequency": 4,
+ "update_freq": 100
+}

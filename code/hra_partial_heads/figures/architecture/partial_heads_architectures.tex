@@ -1,0 +1,365 @@
+% Architectures on the fruit-collection task: the four HRA variants of the paper, panels (a) to (d), and our
+% partial-observation heads with a weight function, panels (e) and (f).
+% Panels (a) to (d) are those of code/code_reproduction/hra/figures/architecture/hra_architectures.tex.
+% Sizes for (e), (f) are taken from ../../agent.py.
+%
+% Compile:  pdflatex partial_heads_architectures.tex
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{array}
+\usetikzlibrary{backgrounds}
+
+% ---------------------------------------------------------------- colours
+\definecolor{cpos}{HTML}{257DE0}    % agent-position inputs
+\definecolor{cfruit}{HTML}{E09600}  % fruit bits f_k
+\definecolor{chid}{HTML}{F47230}    % hidden ReLU units
+\definecolor{chead}{HTML}{00A383}   % head / GVF outputs
+\definecolor{cagg}{HTML}{4A5360}    % aggregator
+\definecolor{cpseudo}{HTML}{C0392B} % pseudo-reward
+\definecolor{cwa}{HTML}{D6457F}     % weight function A (confidence coefficients)
+\definecolor{cwb}{HTML}{6A4CE2}     % weight function B (learned gate)
+\definecolor{cink}{HTML}{1F2933}
+\definecolor{cmute}{HTML}{66717F}
+
+% ---------------------------------------------------------------- styles
+\tikzset{
+  unit/.style={circle, draw=#1, fill=#1!25, line width=0.5pt,
+               minimum size=5.4pt, inner sep=0pt},
+  conn/.style={draw=#1, line width=0.22pt},
+  conn/.default={black!30},
+  hdr/.style={font=\scriptsize, text=cink, align=center, anchor=south},
+  cnt/.style={font=\tiny, text=cmute, align=center, inner sep=1pt},
+  lbl/.style={font=\scriptsize, text=cink, align=center, inner sep=1pt},
+  gate/.style={draw=cfruit, fill=cfruit!22, line width=0.5pt, rounded corners=1.5pt,
+               minimum width=0.36cm, minimum height=1.02cm, inner sep=0pt},
+  wbox/.style={draw=#1, fill=#1!18, line width=0.5pt, rounded corners=1.5pt,
+               minimum width=0.36cm, minimum height=1.02cm, inner sep=0pt},
+  panel/.style={draw=black!22, line width=0.5pt, rounded corners=4pt},
+  spec/.style={font=\scriptsize, text=cink, anchor=north west, inner sep=0pt},
+}
+
+% ---------------------------------------------------------------- geometry
+\newcommand{\xin}{0}       % input column
+\newcommand{\xhid}{2.3}    % hidden column
+\newcommand{\xhead}{4.3}   % head column
+\newcommand{\xgate}{5.25}  % gate column (HRA+2, HRA+3)
+\newcommand{\xagg}{6.45}   % aggregator column
+\newcommand{\yA}{1.9}      % row of head 1
+\newcommand{\yB}{0.55}     % row of head 2
+\newcommand{\yC}{-1.6}     % row of head 10
+\newcommand{\ydots}{-0.36}  % "..." between head 2 and head 10
+\newcommand{\yhdr}{2.78}   % column headers
+\newcommand{\pw}{9.6}      % panel pitch, horizontal
+\newcommand{\ph}{10.25}     % panel pitch, vertical
+
+% ---------------------------------------------------------------- building blocks
+% \manylayer{name}{x}{y}{colour}: three drawn units and dots, standing for a larger layer
+\newcommand{\manylayer}[4]{%
+  \node[unit=#4] (#1-1) at (#2,{#3+0.42}) {};
+  \node[unit=#4] (#1-2) at (#2,{#3+0.16}) {};
+  \node[unit=#4] (#1-3) at (#2,{#3-0.42}) {};
+  \node[font=\scriptsize, text=#4!85!black, inner sep=0pt] at (#2,{#3-0.09}) {$\vdots$};
+}
+% \fourlayer{name}{x}{y}{colour}{spacing}: four units, all drawn
+\newcommand{\fourlayer}[5]{%
+  \foreach \j/\m in {1/1.5,2/0.5,3/-0.5,4/-1.5}
+    \node[unit=#4] (#1-\j) at (#2,{#3+(\m)*#5}) {};
+}
+% \full{from}{n}{to}{m}{colour}: connect every unit of one layer to every unit of the next
+\newcommand{\full}[5]{%
+  \begin{scope}[on background layer]
+    \foreach \i in {1,...,#2} \foreach \j in {1,...,#4}
+      \draw[conn=#5] (#1-\i) -- (#3-\j);
+  \end{scope}
+}
+% \tosum{head}: head output j feeds aggregator unit j
+\newcommand{\tosum}[1]{%
+  \begin{scope}[on background layer]
+    \foreach \j in {1,...,4} \draw[conn=chead!75] (#1-\j) -- (a-\j);
+  \end{scope}
+}
+% \tosumgated{head}{gate}: the same, passing through the gate "x f_k"
+\newcommand{\tosumgated}[2]{%
+  \begin{scope}[on background layer]
+    \foreach \j in {1,...,4} {
+      \draw[conn=chead!75] (#1-\j) -- (#2.west |- #1-\j);
+      \draw[conn=chead!75] (#2.east |- #1-\j) -- (a-\j);
+    }
+  \end{scope}
+}
+% aggregator: four units, one per action
+\newcommand{\aggregator}{%
+  \fourlayer{a}{\xagg}{0.15}{cagg}{0.4}
+  \foreach \j/\t in {1/up,2/down,3/left,4/right}
+    \node[cnt, anchor=west] at ([xshift=2pt]a-\j.east) {\t};
+  \node[hdr] at (\xagg+0.2,\yhdr) {sum over heads\\4};
+  \node[lbl] at (\xagg+0.45,-1.78) {$\sum_k Q_k(s,a)$};
+}
+% three hidden groups of 25 (heads 1, 2, 10)
+\newcommand{\hiddengroups}{%
+  \manylayer{h1}{\xhid}{\yA}{chid}
+  \manylayer{h2}{\xhid}{\yB}{chid}
+  \manylayer{h3}{\xhid}{\yC}{chid}
+  \foreach \y in {\yA,\yB,\yC} \node[cnt] at (\xhid,{\y-0.63}) {25};
+  \node[text=cmute] at (\xhid,\ydots-0.08) {$\vdots$};
+  \node[hdr] at (\xhid,\yhdr) {hidden, ReLU\\$10\times 25 = 250$};
+}
+% three heads of 4 linear units; #1 = name shown above ("head" or "GVF"), #2 = reward symbol
+\newcommand{\heads}[2]{%
+  \fourlayer{q1}{\xhead}{\yA}{chead}{0.26}
+  \fourlayer{q2}{\xhead}{\yB}{chead}{0.26}
+  \fourlayer{q3}{\xhead}{\yC}{chead}{0.26}
+  \foreach \y/\k in {\yA/1,\yB/2,\yC/10}
+    \node[cnt, text=cink, fill=white, inner sep=1.2pt] at (\xhead,{\y+0.67}) {#1 \k\ $\leftarrow$ #2{\k}};
+  \node[text=cmute] at (\xhead,\ydots-0.08) {$\vdots$};
+}
+\newcommand{\renv}[1]{$r_{#1}$}
+\newcommand{\rpseudo}[1]{\textcolor{cpseudo}{$\tilde r_{#1}$}}
+% gates x f_k after the heads
+\newcommand{\gates}{%
+  \foreach \n/\y/\k in {g1/\yA/1,g2/\yB/2,g3/\yC/10}
+    \node[gate] (\n) at (\xgate,\y) {\rotatebox{90}{\tiny$\times f_{\k}$}};
+}
+% position input group
+\newcommand{\positioninput}[1]{%
+  \manylayer{p}{\xin}{#1}{cpos}
+  \node[lbl, anchor=east, align=right] at (\xin-0.2,#1) {agent\\position\\100\\one-hot};
+}
+\newcommand{\paneltitle}[2]{%
+  \node[anchor=west, font=\normalsize\bfseries, text=cink, inner sep=0pt] at (-1.3,4.15) {#1};
+  \node[anchor=west, font=\scriptsize, text=cmute, inner sep=0pt] at (-1.3,3.76) {#2};
+  \draw[panel] (-1.6,-5.5) rectangle (7.75,4.5);
+}
+% four-row description under each diagram
+\newcommand{\specs}[4]{%
+  \node[spec] at (-1.3,-2.9) {%
+    \renewcommand{\arraystretch}{1.25}%
+    \begin{tabular}{@{}p{2.55cm}@{\hspace{4pt}}>{\raggedright\arraybackslash}p{6.05cm}@{}}
+      \textbf{Input of head $k$}  & #1 \\
+      \textbf{Net of head $k$}    & #2 \\
+      \textbf{Reward of head $k$} & #3 \\
+      \textbf{When it learns}     & #4 \\
+    \end{tabular}};
+}
+
+% ---------------------------------------------------------------- additions for panels (e), (f)
+% weight boxes "x w_k" after the heads; #1 = colour
+\newcommand{\weightboxes}[1]{%
+  \foreach \n/\y/\k in {g1/\yA/1,g2/\yB/2,g3/\yC/10}
+    \node[wbox=#1] (\n) at (\xgate,\y) {\rotatebox{90}{\tiny$\times w_{\k}$}};
+}
+% hidden groups without the per-group count (the header gives it)
+\newcommand{\hiddengroupsplain}{%
+  \manylayer{h1}{\xhid}{\yA}{chid}
+  \manylayer{h2}{\xhid}{\yB}{chid}
+  \manylayer{h3}{\xhid}{\yC}{chid}
+  \node[text=cmute] at (\xhid,\ydots-0.08) {$\vdots$};
+  \node[hdr] at (\xhid,\yhdr) {hidden, ReLU\\$10\times 25 = 250$};
+}
+% heads with the label slightly lower, to leave room for the gate's connection
+\newcommand{\headslow}[2]{%
+  \fourlayer{q1}{\xhead}{\yA}{chead}{0.26}
+  \fourlayer{q2}{\xhead}{\yB}{chead}{0.26}
+  \fourlayer{q3}{\xhead}{\yC}{chead}{0.26}
+  \foreach \y/\k in {\yA/1,\yB/2,\yC/10}
+    \node[cnt, text=cink, fill=white, inner sep=1.2pt] at (\xhead,{\y+0.62}) {#1 \k\ $\leftarrow$ #2{\k}};
+  \node[text=cmute] at (\xhead,\ydots-0.08) {$\vdots$};
+}
+% the head's own fruit bit, next to the hidden group it feeds
+\newcommand{\ownfruitbits}{%
+  \foreach \n/\y/\k in {f1/\yA/1,f2/\yB/2,f3/\yC/10} {
+    \node[unit=cfruit] (\n-1) at (1.25,{\y-0.62}) {};
+    \node[cnt, text=cink, anchor=east, fill=white] at ([xshift=-2pt]\n-1.west) {$f_{\k}$};
+  }
+}
+% four-row description for the panels with a weight function
+\newcommand{\specsw}[4]{%
+  \node[spec] at (-1.3,-2.9) {%
+    \renewcommand{\arraystretch}{1.25}%
+    \begin{tabular}{@{}p{2.55cm}@{\hspace{4pt}}>{\raggedright\arraybackslash}p{6.05cm}@{}}
+      \textbf{Heads}              & #1 \\
+      \textbf{Weight $w_k$}       & #2 \\
+      \textbf{Weight learns from} & #3 \\
+      \textbf{Weight is used in}  & #4 \\
+    \end{tabular}};
+}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm, y=1cm, text=cink]
+
+% =================================================================== (a) HRA
+\begin{scope}[shift={(0,0)}]
+  \paneltitle{(a) HRA}{reward split into 10 heads; every head sees the full state}
+  % inputs: position (100) + all fruit bits (10)
+  \manylayer{p}{\xin}{1.25}{cpos}
+  \node[lbl, anchor=east, align=right] at (\xin-0.2,1.25) {agent\\position\\100\\one-hot};
+  \manylayer{f}{\xin}{-0.75}{cfruit}
+  \node[lbl, anchor=east, align=right] at (\xin-0.2,-0.75) {fruit bits\\$f_1 \dots f_{10}$\\10};
+  \node[hdr] at (\xin-0.3,\yhdr) {input\\110};
+  \hiddengroups
+  \heads{head}{\renv}
+  \node[hdr] at (\xhead,\yhdr) {heads, linear\\$10\times 4$};
+  \aggregator
+  \foreach \h in {h1,h2,h3} {\full{p}{3}{\h}{3}{black!28} \full{f}{3}{\h}{3}{cfruit!80}}
+  \full{h1}{3}{q1}{4}{black!30} \full{h2}{3}{q2}{4}{black!30} \full{h3}{3}{q3}{4}{black!30}
+  \tosum{q1} \tosum{q2} \tosum{q3}
+  \specs
+    {position (100) + all 10 fruit bits = 110}
+    {$110 \rightarrow 25$ ReLU $\rightarrow 4$ linear; 2,879 weights}
+    {$r_k = 1$ when the fruit at location $k$ is eaten}
+    {All 10 heads on every minibatch. That its fruit is gone, or was never
+     there, each head has to learn from the fruit bits.}
+\end{scope}
+
+% =================================================================== (b) HRA+1
+\begin{scope}[shift={(\pw,0)}]
+  \paneltitle{(b) HRA+1}{irrelevant features removed: a head sees only its own fruit bit}
+  \positioninput{0.35}
+  \node[hdr] at (\xin-0.3,\yhdr) {input per head\\$100 + 1 = 101$};
+  \hiddengroups
+  % one fruit bit per head, placed next to the hidden group it feeds
+  \foreach \n/\y/\k in {f1/\yA/1,f2/\yB/2,f3/\yC/10} {
+    \node[unit=cfruit] (\n-1) at (1.25,{\y-0.62}) {};
+    \node[cnt, text=cink, anchor=east, fill=white] at ([xshift=-2pt]\n-1.west) {$f_{\k}$};
+  }
+  \heads{head}{\renv}
+  \node[hdr] at (\xhead,\yhdr) {heads, linear\\$10\times 4$};
+  \aggregator
+  \foreach \h in {h1,h2,h3} {\full{p}{3}{\h}{3}{black!28}}
+  \full{f1}{1}{h1}{3}{cfruit} \full{f2}{1}{h2}{3}{cfruit} \full{f3}{1}{h3}{3}{cfruit}
+  \full{h1}{3}{q1}{4}{black!30} \full{h2}{3}{q2}{4}{black!30} \full{h3}{3}{q3}{4}{black!30}
+  \tosum{q1} \tosum{q2} \tosum{q3}
+  \specs
+    {position (100) + its own fruit bit $f_k$ = 101}
+    {$101 \rightarrow 25$ ReLU $\rightarrow 4$ linear; 2,654 weights}
+    {$r_k = 1$ when the fruit at location $k$ is eaten}
+    {All 10 heads on every minibatch. The head still has to learn from
+     $f_k$ that its value is 0 when the fruit is not there.}
+\end{scope}
+
+% =================================================================== (c) HRA+2
+\begin{scope}[shift={(0,-\ph)}]
+  \paneltitle{(c) HRA+2}{+ terminal states identified: no hidden layer, each head is a table}
+  \positioninput{0.35}
+  \node[hdr] at (\xin-0.3,\yhdr) {input per head\\100};
+  \node[hdr, text=cmute] at (\xhid,\yhdr) {hidden\\none};
+  \heads{head}{\renv}
+  \node[hdr] at (\xhead,\yhdr) {heads, linear\\$10\times 4$};
+  \gates
+  \node[hdr] at (\xgate+0.05,-2.52) {\tiny\textcolor{cmute}{0 if no fruit at $k$}};
+  \aggregator
+  \full{p}{3}{q1}{4}{black!30} \full{p}{3}{q2}{4}{black!30} \full{p}{3}{q3}{4}{black!30}
+  \tosumgated{q1}{g1} \tosumgated{q2}{g2} \tosumgated{q3}{g3}
+  \specs
+    {position (100), one-hot}
+    {$100 \rightarrow 4$ linear: a table of 400 values $Q_k[\text{position}, a]$}
+    {$r_k = 1$ when the fruit at location $k$ is eaten}
+    {Only heads whose fruit is on the board: at most 5 of 10 per episode.
+     With no fruit at $k$ the output is fixed to 0, not learned.}
+\end{scope}
+
+% =================================================================== (d) HRA+3
+\begin{scope}[shift={(\pw,-\ph)}]
+  \paneltitle{(d) HRA+3}{+ pseudo-rewards: each table learns to reach its location, fruit or not}
+  \positioninput{0.35}
+  \node[hdr] at (\xin-0.3,\yhdr) {input per GVF\\100};
+  \node[hdr, text=cmute] at (\xhid,\yhdr) {hidden\\none};
+  \heads{GVF}{\rpseudo}
+  \node[hdr] at (\xhead,\yhdr) {GVFs, linear\\$10\times 4$};
+  \gates
+  \node[hdr] at (\xgate+0.05,-2.52) {\tiny\textcolor{cmute}{0 if no fruit at $k$}};
+  \aggregator
+  \full{p}{3}{q1}{4}{black!30} \full{p}{3}{q2}{4}{black!30} \full{p}{3}{q3}{4}{black!30}
+  \tosumgated{q1}{g1} \tosumgated{q2}{g2} \tosumgated{q3}{g3}
+  \specs
+    {position (100), one-hot}
+    {$100 \rightarrow 4$ linear: a table of 400 values $Q_k[\text{position}, a]$}
+    {\textcolor{cpseudo}{pseudo-reward $\tilde r_k = 1$} on arriving at location $k$,
+     with or without a fruit there}
+    {All 10 GVFs at every step. Head $k$ copies GVF $k$ while a fruit is
+     at $k$ and outputs 0 otherwise.}
+\end{scope}
+
+% =================================================================== (e) weight function A
+\begin{scope}[shift={(0,-2*\ph)}]
+  \paneltitle{(e) Ours: partial heads + weight A}{confidence coefficients: each weight is read off the head's own Q-values}
+  \positioninput{0.35}
+  \node[hdr] at (\xin-0.3,\yhdr) {input per head\\$100 + 1 = 101$};
+  \hiddengroups
+  \ownfruitbits
+  \heads{head}{\renv}
+  \node[hdr] at (\xhead,\yhdr) {heads, linear\\$10\times 4$};
+  \weightboxes{cwa}
+  \draw[conn=cwa, dashed, line width=0.5pt] (g1.south) -- (g2.north) (g2.south) -- (g3.north);
+  \node[hdr] at (\xgate+0.05,-2.52) {\tiny\textcolor{cwa}{$w_k$ = margin of head $k$ / largest margin of the 10 heads}};
+  \aggregator
+  \foreach \h in {h1,h2,h3} {\full{p}{3}{\h}{3}{black!28}}
+  \full{f1}{1}{h1}{3}{cfruit} \full{f2}{1}{h2}{3}{cfruit} \full{f3}{1}{h3}{3}{cfruit}
+  \full{h1}{3}{q1}{4}{black!30} \full{h2}{3}{q2}{4}{black!30} \full{h3}{3}{q3}{4}{black!30}
+  \tosumgated{q1}{g1} \tosumgated{q2}{g2} \tosumgated{q3}{g3}
+  \specsw
+    {as in (b): position + own fruit bit, $101 \rightarrow 25 \rightarrow 4$, own reward $r_k$}
+    {$m_k / \max_j m_j$, with the margin $m_k = \max_a Q_k(a) - \mathrm{mean}_a\, Q_k(a)$; no parameters}
+    {nothing: it is computed from the Q-values}
+    {the action choice, $\arg\max_a \sum_k w_k\, Q_k(s,a)$}
+\end{scope}
+
+% =================================================================== (f) weight function B
+\begin{scope}[shift={(\pw,-2*\ph)}]
+  \paneltitle{(f) Ours: partial heads + weight B}{learned gate: one unit per head, on the same partial observation as the head}
+  \positioninput{0.35}
+  \node[hdr] at (\xin-0.3,\yhdr) {input per head\\$100 + 1 = 101$};
+  \hiddengroupsplain
+  \ownfruitbits
+  \headslow{head}{\renv}
+  \node[hdr] at (\xhead,\yhdr) {heads, linear\\$10\times 4$};
+  \weightboxes{cwb}
+  % gate units: one sigmoid unit per head, fed by the head's own inputs
+  \foreach \n/\y in {s1/\yA,s2/\yB,s3/\yC}
+    \node[unit=cwb] (\n-1) at (3.3,{\y-0.58}) {};
+  \node[hdr] at (3.3,-2.6) {\tiny\textcolor{cwb}{gate $k$: 1 sigmoid unit on the inputs of head $k$}};
+  \aggregator
+  \foreach \h in {h1,h2,h3} {\full{p}{3}{\h}{3}{black!28}}
+  \full{f1}{1}{h1}{3}{cfruit} \full{f2}{1}{h2}{3}{cfruit} \full{f3}{1}{h3}{3}{cfruit}
+  \full{h1}{3}{q1}{4}{black!30} \full{h2}{3}{q2}{4}{black!30} \full{h3}{3}{q3}{4}{black!30}
+  \foreach \g in {s1,s2,s3} {\full{p}{3}{\g}{1}{cwb!55}}
+  \full{f1}{1}{s1}{1}{cwb} \full{f2}{1}{s2}{1}{cwb} \full{f3}{1}{s3}{1}{cwb}
+  \foreach \g/\b in {s1/g1,s2/g2,s3/g3}
+    \draw[conn=cwb, line width=0.6pt] (\g-1.east) -| (\b.south);
+  \tosumgated{q1}{g1} \tosumgated{q2}{g2} \tosumgated{q3}{g3}
+  \specsw
+    {as in (b): position + own fruit bit, $101 \rightarrow 25 \rightarrow 4$, own reward $r_k$}
+    {$\mathrm{sigmoid}(u_k \cdot o_k + c_k)$ on the head's own 101 inputs $o_k$; 102 parameters per head}
+    {the total reward $\sum_k r_k$, through $\sum_k w_k Q_k$, with the heads held fixed}
+    {the action choice; optionally also head $k$'s own target and error (``action + learning'')}
+\end{scope}
+
+% =================================================================== legend and notes
+\begin{scope}[shift={(-1.6,-26.45)}]
+  \node[unit=cpos]   at (0.10,0) {}; \node[lbl, anchor=west] at (0.28,0) {agent position};
+  \node[unit=cfruit] at (2.85,0) {}; \node[lbl, anchor=west] at (3.03,0) {fruit bit $f_k$: 1 if a fruit is at location $k$};
+  \node[unit=chid]   at (8.35,0) {}; \node[lbl, anchor=west] at (8.53,0) {hidden ReLU unit};
+  \node[unit=chead]  at (11.35,0) {}; \node[lbl, anchor=west] at (11.53,0) {head output $Q_k(s,a)$, one per action};
+  \node[unit=cagg]   at (16.35,0) {}; \node[lbl, anchor=west] at (16.53,0) {summed value};
+  \node[gate, minimum height=0.22cm] at (0.18,-0.45) {};
+  \node[lbl, anchor=west] at (0.45,-0.45) {$\times f_k$: hand-coded gate};
+  \node[wbox=cwa, minimum height=0.22cm] at (4.2,-0.45) {};
+  \node[lbl, anchor=west] at (4.47,-0.45) {$\times w_k$: weight from the head's own Q-values (A)};
+  \node[wbox=cwb, minimum height=0.22cm] at (11.2,-0.45) {};
+  \node[unit=cwb] at (11.55,-0.45) {};
+  \node[lbl, anchor=west] at (11.73,-0.45) {$\times w_k$ and its gate unit: learned gate (B)};
+  \node[font=\scriptsize, text=cink, anchor=north west, inner sep=0pt, text width=18.9cm, align=left] at (0,-0.85) {%
+    Panels (a) to (d) are the variants of the HRA paper; (e) and (f) are ours and reuse the heads of (b).
+    Each panel draws heads 1, 2 and 10 of the 10; three circles with dots stand for a larger layer, whose size is printed.
+    In all six the data comes from a uniformly random policy, head $k$ is trained towards
+    $r_k + \gamma\,\tfrac{1}{4}\sum_{a'} Q_k(s',a')$ with $\gamma = 0.99$, and the evaluated policy takes the $\arg\max_a$ of the summed value.
+    In (e) and (f) the network never forms a single Q-value: the 10 Q-vectors meet only in this weighted sum.\\[3pt]
+    \textcolor{cmute}{Sizes in (a), (b) are those of the paper (110, 250, $10\times4$, 4). The connections are those of the released code: the 250 hidden
+    units are 10 separate groups of 25, one per head. The paper's text describes a single fully connected hidden layer of 250.}};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

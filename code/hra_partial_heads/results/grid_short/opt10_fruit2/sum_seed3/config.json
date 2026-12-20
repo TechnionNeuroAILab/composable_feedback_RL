@@ -1,0 +1,23 @@
+{
+ "arm": "sum",
+ "seed": 3,
+ "out": "results/grid_short/opt10_fruit2",
+ "total_eps": 1000,
+ "eps_per_epoch": 10,
+ "eps_per_test": 20,
+ "episode_max_len": 300,
+ "gamma": 0.99,
+ "lr": 0.001,
+ "gate_lr": 0.01,
+ "k_min": 0.0,
+ "gate_bias": 4.0,
+ "num_units": 250,
+ "hidden_per_head": 25,
+ "n_options": 10,
+ "n_fruits": 2,
+ "minibatch": 32,
+ "replay_max": 10000,
+ "replay_min": 1000,
+ "learning_frequency": 4,
+ "update_freq": 100
+}

@@ -1,0 +1,90 @@
+{
+ "arm": "abs",
+ "seed": 3,
+ "out": "results/bike_short_L4.1_g0.85",
+ "rule": "control",
+ "level": "4.1",
+ "total_steps": 300000,
+ "lanes": 5,
+ "solutions": 8,
+ "hidden": [
+  32,
+  32
+ ],
+ "gamma": 0.85,
+ "lr": 0.0005,
+ "buffer_size": 10000,
+ "batch_size": 128,
+ "learning_starts": 10000,
+ "train_frequency": 10,
+ "target_frequency": 500,
+ "start_e": 1.0,
+ "end_e": 0.05,
+ "exploration_fraction": 0.5,
+ "progress_vote": "on",
+ "gate_lr": 0.005,
+ "gate_bias": 4.0,
+ "ema": 0.01,
+ "eval_every": 10000,
+ "eval_episodes": 10,
+ "eval_seed0": 5000,
+ "heads": [
+  "lane0",
+  "lane1",
+  "lane2",
+  "lane3",
+  "lane4",
+  "progress",
+  "balance"
+ ],
+ "inputs": [
+  [
+   13,
+   14,
+   15,
+   16,
+   17,
+   18
+  ],
+  [
+   13,
+   14,
+   15,
+   16,
+   17,
+   19
+  ],
+  [
+   13,
+   14,
+   15,
+   16,
+   17,
+   20
+  ],
+  [
+   13,
+   14,
+   15,
+   16,
+   17,
+   21
+  ],
+  [
+   13,
+   14,
+   15,
+   16,
+   17,
+   22
+  ],
+  [
+   8
+  ],
+  [
+   12,
+   8
+  ]
+ ],
+ "used_parameters": 10751
+}

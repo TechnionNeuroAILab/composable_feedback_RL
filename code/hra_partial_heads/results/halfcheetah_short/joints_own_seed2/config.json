@@ -1,0 +1,91 @@
+{
+ "arm": "joints_own",
+ "measure": false,
+ "seed": 2,
+ "out": "results/halfcheetah_short",
+ "total_steps": 300000,
+ "hidden": [
+  64,
+  48
+ ],
+ "gamma": 0.99,
+ "lr": 0.00025,
+ "buffer_size": 10000,
+ "batch_size": 128,
+ "learning_starts": 10000,
+ "train_frequency": 10,
+ "target_frequency": 500,
+ "start_e": 1.0,
+ "end_e": 0.05,
+ "exploration_fraction": 0.5,
+ "eval_every": 25000,
+ "eval_episodes": 3,
+ "eval_seed0": 5000,
+ "heads": [
+  "back thigh",
+  "back shin",
+  "back foot",
+  "front thigh",
+  "front shin",
+  "front foot"
+ ],
+ "inputs": [
+  [
+   0,
+   1,
+   8,
+   9,
+   10,
+   2,
+   11
+  ],
+  [
+   0,
+   1,
+   8,
+   9,
+   10,
+   3,
+   12
+  ],
+  [
+   0,
+   1,
+   8,
+   9,
+   10,
+   4,
+   13
+  ],
+  [
+   0,
+   1,
+   8,
+   9,
+   10,
+   5,
+   14
+  ],
+  [
+   0,
+   1,
+   8,
+   9,
+   10,
+   6,
+   15
+  ],
+  [
+   0,
+   1,
+   8,
+   9,
+   10,
+   7,
+   16
+  ]
+ ],
+ "sigma_fwd": 0.78,
+ "sigma_cost": 0.047,
+ "used_parameters": 22674
+}

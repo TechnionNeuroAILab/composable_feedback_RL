@@ -1,0 +1,47 @@
+{
+ "task": "minecart",
+ "arm": "dqn",
+ "seed": 1,
+ "out": "results/minecart_smoke",
+ "total_steps": 6000,
+ "eval_every": 3000,
+ "eval_episodes": 3,
+ "hidden": [
+  32,
+  32
+ ],
+ "gamma": 0.85,
+ "lr": 0.0005,
+ "gate_lr": 0.01,
+ "gate_bias": 4.0,
+ "start_e": 1.0,
+ "end_e": 0.05,
+ "exploration_fraction": 0.5,
+ "optimizer": "adam",
+ "batch_size": 32,
+ "buffer_size": 10000,
+ "learning_starts": 1000,
+ "train_frequency": 4,
+ "target_frequency": 500,
+ "heads": [
+  "ore1",
+  "ore2",
+  "fuel"
+ ],
+ "inputs": [
+  [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ]
+ ],
+ "hidden_used": [
+  59,
+  59
+ ],
+ "used_parameters": 4372
+}

@@ -1,0 +1,23 @@
+{
+ "arm": "B",
+ "seed": 1,
+ "out": "results/grid_paper/opt20_fruit5",
+ "total_eps": 5000,
+ "eps_per_epoch": 10,
+ "eps_per_test": 100,
+ "episode_max_len": 300,
+ "gamma": 0.99,
+ "lr": 0.001,
+ "gate_lr": 0.01,
+ "k_min": 0.0,
+ "gate_bias": 4.0,
+ "num_units": 250,
+ "hidden_per_head": 25,
+ "n_options": 20,
+ "n_fruits": 5,
+ "minibatch": 32,
+ "replay_max": 10000,
+ "replay_min": 1000,
+ "learning_frequency": 4,
+ "update_freq": 100
+}

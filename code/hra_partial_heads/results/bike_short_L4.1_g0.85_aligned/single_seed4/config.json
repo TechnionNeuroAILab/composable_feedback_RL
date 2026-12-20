@@ -1,0 +1,53 @@
+{
+ "arm": "single",
+ "seed": 4,
+ "out": "results/bike_short_L4.1_g0.85_aligned",
+ "rule": "control",
+ "level": "4.1",
+ "total_steps": 300000,
+ "lanes": 5,
+ "solutions": 8,
+ "hidden": [
+  120,
+  84
+ ],
+ "gamma": 0.85,
+ "lr": 0.0005,
+ "buffer_size": 10000,
+ "optimizer": "rmsprop",
+ "batch_size": 32,
+ "learning_starts": 10000,
+ "train_frequency": 4,
+ "target_frequency": 500,
+ "start_e": 1.0,
+ "end_e": 0.05,
+ "exploration_fraction": 0.5,
+ "progress_vote": "on",
+ "gate_lr": 0.01,
+ "gate_bias": 4.0,
+ "ema": 0.01,
+ "eval_every": 10000,
+ "eval_episodes": 10,
+ "eval_seed0": 5000,
+ "heads": [
+  "all"
+ ],
+ "inputs": [
+  [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ]
+ ],
+ "used_parameters": 12609
+}

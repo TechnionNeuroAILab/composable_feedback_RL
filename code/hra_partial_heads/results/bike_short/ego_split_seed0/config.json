@@ -1,0 +1,63 @@
+{
+ "arm": "ego_split",
+ "seed": 0,
+ "out": "results/bike_short",
+ "total_steps": 150000,
+ "lanes": 5,
+ "solutions": 8,
+ "hidden": [
+  32,
+  32
+ ],
+ "gamma": 0.99,
+ "lr": 0.00025,
+ "buffer_size": 10000,
+ "batch_size": 128,
+ "learning_starts": 10000,
+ "train_frequency": 10,
+ "target_frequency": 500,
+ "start_e": 1.0,
+ "end_e": 0.05,
+ "exploration_fraction": 0.5,
+ "progress_vote": "on",
+ "eval_every": 10000,
+ "eval_episodes": 10,
+ "eval_seed0": 5000,
+ "heads": [
+  "slot-3",
+  "slot-2",
+  "slot-1",
+  "slot+0",
+  "slot+1",
+  "slot+2",
+  "slot+3",
+  "progress"
+ ],
+ "inputs": [
+  [
+   1
+  ],
+  [
+   2
+  ],
+  [
+   3
+  ],
+  [
+   4
+  ],
+  [
+   5
+  ],
+  [
+   6
+  ],
+  [
+   7
+  ],
+  [
+   0
+  ]
+ ],
+ "used_parameters": 9752
+}

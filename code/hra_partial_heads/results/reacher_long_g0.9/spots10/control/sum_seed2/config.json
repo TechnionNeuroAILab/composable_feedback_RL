@@ -1,0 +1,32 @@
+{
+ "arm": "sum",
+ "rule": "control",
+ "spots": 10,
+ "on": 5,
+ "seed": 2,
+ "out": "results/reacher_long_g0.9/spots10/control",
+ "total_steps": 1000000,
+ "eval_every": 10000,
+ "eval_episodes": 30,
+ "hidden": [
+  32,
+  32
+ ],
+ "gamma": 0.9,
+ "lr": 0.0005,
+ "gate_lr": 0.005,
+ "gate_bias": 4.0,
+ "start_e": 1.0,
+ "end_e": 0.05,
+ "exploration_fraction": 0.5,
+ "batch_size": 64,
+ "buffer_size": 10000,
+ "learning_starts": 1000,
+ "train_frequency": 4,
+ "target_frequency": 500,
+ "hidden_used": [
+  32,
+  32
+ ],
+ "used_parameters": 16090
+}
